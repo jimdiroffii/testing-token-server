@@ -22,10 +22,17 @@ function db(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
 
-    $db->exec('CREATE TABLE IF NOT EXISTS checks (
-        id   INTEGER PRIMARY KEY,
-        at   TEXT NOT NULL,
-        note TEXT NOT NULL
+    $db->exec('CREATE TABLE IF NOT EXISTS hits (
+        id            INTEGER PRIMARY KEY,
+        at            TEXT NOT NULL,
+        page          TEXT NOT NULL,
+        token         TEXT,
+        method        TEXT NOT NULL,
+        uri           TEXT NOT NULL,
+        ip            TEXT NOT NULL,
+        forwarded_for TEXT,
+        user_agent    TEXT,
+        headers       TEXT NOT NULL
     )');
 
     return $db;
