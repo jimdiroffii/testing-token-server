@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+
+// Current UTC time with milliseconds, as an SQL expression.
+const NOW_SQL = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+
+function db(): PDO
+{
+    static $db = null;
+    if ($db !== null) {
+        return $db;
+    }
+
+    // If root creates the database file, Apache (www-data) can't write to it.
+    if (PHP_SAPI === 'cli' && posix_getuid() === 0) {
+        fwrite(STDERR, "Run this as www-data: docker exec -u www-data ...\n");
+        exit(1);
+    }
+
+    $db = new PDO('sqlite:/data/links.db', null, null, [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+
+    $db->exec('CREATE TABLE IF NOT EXISTS checks (
+        id   INTEGER PRIMARY KEY,
+        at   TEXT NOT NULL,
+        note TEXT NOT NULL
+    )');
+
+    return $db;
+}

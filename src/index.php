@@ -1,11 +1,21 @@
 <?php
 declare(strict_types=1);
 
+require '/app/lib/db.php';
+
 header('Cache-Control: no-store');
 
 function e(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+try {
+    $count = db()->query('SELECT COUNT(*) FROM checks')->fetchColumn();
+    $database = "OK, check rows: $count";
+} catch (PDOException $ex) {
+    error_log('Database error: ' . $ex->getMessage());
+    $database = 'ERROR (see docker logs)';
 }
 
 $details = [
@@ -15,6 +25,7 @@ $details = [
     'X-Forwarded-For' => $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '(not set)',
     'User agent'      => $_SERVER['HTTP_USER_AGENT'] ?? '(not set)',
     'PHP version'     => PHP_VERSION,
+    'Database'        => $database,
 ];
 ?>
 <!doctype html>
