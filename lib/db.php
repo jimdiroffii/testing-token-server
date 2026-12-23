@@ -35,5 +35,13 @@ function db(): PDO
         headers       TEXT NOT NULL
     )');
 
+		$db->exec('CREATE TABLE IF NOT EXISTS tokens (
+        id         INTEGER PRIMARY KEY,
+        token      TEXT NOT NULL UNIQUE,
+        label      TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        used_at    TEXT
+    )');
+
     return $db;
 }

@@ -17,7 +17,10 @@ $numbers     = array_values(array_filter($args, 'ctype_digit'));
 $limit       = (int) ($numbers[0] ?? 20);
 
 $select = db()->prepare(
-    'SELECT * FROM (SELECT * FROM hits ORDER BY id DESC LIMIT ?) ORDER BY id'
+    'SELECT h.*, t.id AS token_id, t.label
+     FROM (SELECT * FROM hits ORDER BY id DESC LIMIT ?) h
+     LEFT JOIN tokens t ON t.token = h.token
+     ORDER BY h.id'
 );
 $select->bindValue(1, $limit, PDO::PARAM_INT);
 $select->execute();
@@ -26,6 +29,9 @@ foreach ($select as $hit) {
     $client = $hit['forwarded_for'] ?? $hit['ip'];
     echo "#{$hit['id']}  {$hit['at']}  " . clean($client) . "\n";
     echo '    ' . clean($hit['method']) . ' ' . clean($hit['uri']) . "\n";
+		if ($hit['token_id'] !== null) {
+			echo "    Token T{$hit['token_id']}: {$hit['label']}\n";
+    }
     echo '    ' . (clean($hit['user_agent']) ?: '(no user agent)') . "\n";
     if ($showHeaders) {
         foreach (json_decode($hit['headers'], true) as $name => $value) {
