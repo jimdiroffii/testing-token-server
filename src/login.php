@@ -9,14 +9,29 @@ header('Cache-Control: no-store');
 $token = is_string($_GET['token'] ?? null) ? $_GET['token'] : null;
 
 // Log first, so invalid and repeat requests are recorded too.
-log_hit('login', $token);
+$hitId = log_hit('login', $token);
 
-$select = db()->prepare('SELECT id FROM tokens WHERE token = ?');
-$select->execute([$token]);
-$valid = $select->fetchColumn() !== false;
+// One UPDATE checks and uses the token in a single step, so if several
+// requests arrive at the same moment, only one of them can succeed.
+$use = db()->prepare(
+    'UPDATE tokens SET used_at = ' . NOW_SQL . ', used_by_hit = ?
+     WHERE token = ? AND used_at IS NULL'
+);
+$use->execute([$hitId, $token]);
 
-http_response_code($valid ? 200 : 403);
-$message = $valid ? 'This link is valid' : 'This link is not valid';
+if ($use->rowCount() === 1) {
+    $status  = 200;
+    $message = 'Logged in';
+} else {
+    $select = db()->prepare('SELECT 1 FROM tokens WHERE token = ?');
+    $select->execute([$token]);
+    $exists = $select->fetchColumn() !== false;
+
+    $status  = $exists ? 410 : 403;
+    $message = $exists ? 'This link has already been used' : 'This link is not valid';
+}
+
+http_response_code($status);
 ?>
 <!doctype html>
 <html lang="en">

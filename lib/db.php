@@ -43,5 +43,11 @@ function db(): PDO
         used_at    TEXT
     )');
 
+    // Added in Stage 5: which request used the token up.
+    $columns = $db->query('PRAGMA table_info(tokens)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    if (!in_array('used_by_hit', $columns, true)) {
+        $db->exec('ALTER TABLE tokens ADD COLUMN used_by_hit INTEGER');
+    }
+
     return $db;
 }
